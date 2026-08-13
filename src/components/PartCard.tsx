@@ -5,19 +5,28 @@ import { Part } from '../types';
 interface PartCardProps {
   part: Part;
   totalParts: number;
+  isCopied?: boolean;
+  onCopy?: () => void;
 }
 
-export const PartCard: React.FC<PartCardProps> = ({ part }) => {
-  const [copied, setCopied] = useState(false);
+export const PartCard: React.FC<PartCardProps> = ({
+  part,
+  isCopied = false,
+  onCopy,
+}) => {
+  const [localCopied, setLocalCopied] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
+  const copiedState = onCopy ? isCopied : localCopied;
+
   const handleCopyPart = () => {
-    const textToCopy = part.items.join('\n');
-    navigator.clipboard.writeText(textToCopy);
-    setCopied(true);
-    setTimeout(() => {
-      setCopied(false);
-    }, 2000);
+    if (onCopy) {
+      onCopy();
+    } else {
+      const textToCopy = part.items.join('\n');
+      navigator.clipboard.writeText(textToCopy);
+      setLocalCopied(true);
+    }
   };
 
   const filteredItems = searchTerm
@@ -45,13 +54,13 @@ export const PartCard: React.FC<PartCardProps> = ({ part }) => {
           type="button"
           onClick={handleCopyPart}
           className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-            copied
+            copiedState
               ? 'bg-emerald-600 text-white shadow-sm'
               : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 shadow-2xs'
           }`}
           title={`Copy ${part.count} items from Part ${part.partNumber}`}
         >
-          {copied ? (
+          {copiedState ? (
             <>
               <Check className="w-3.5 h-3.5" />
               <span>Copied!</span>
@@ -111,7 +120,7 @@ export const PartCard: React.FC<PartCardProps> = ({ part }) => {
           onClick={handleCopyPart}
           className="hover:text-indigo-600 transition-colors text-[11px] cursor-pointer"
         >
-          {copied ? 'Copied' : `Copy ${part.count} lines`}
+          {copiedState ? 'Copied' : `Copy ${part.count} lines`}
         </button>
       </div>
     </div>

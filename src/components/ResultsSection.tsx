@@ -8,6 +8,8 @@ interface ResultsSectionProps {
   inputType: InputType;
   onCopyAll: () => void;
   copyAllSuccess: boolean;
+  copiedPartNumbers: Set<number>;
+  onCopyPart: (partNum: number, items: string[]) => void;
 }
 
 export const ResultsSection: React.FC<ResultsSectionProps> = ({
@@ -15,6 +17,8 @@ export const ResultsSection: React.FC<ResultsSectionProps> = ({
   inputType,
   onCopyAll,
   copyAllSuccess,
+  copiedPartNumbers,
+  onCopyPart,
 }) => {
   const [downloadSuccess, setDownloadSuccess] = useState(false);
 
@@ -203,7 +207,13 @@ export const ResultsSection: React.FC<ResultsSectionProps> = ({
       {/* Grid of Parts */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {result.parts.map((part) => (
-          <PartCard key={part.id} part={part} totalParts={result.parts.length} />
+          <PartCard
+            key={part.id}
+            part={part}
+            totalParts={result.parts.length}
+            isCopied={copiedPartNumbers.has(part.partNumber)}
+            onCopy={() => onCopyPart(part.partNumber, part.items)}
+          />
         ))}
       </div>
     </section>

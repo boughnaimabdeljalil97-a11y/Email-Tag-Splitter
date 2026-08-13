@@ -29,6 +29,8 @@ interface InputSectionProps {
   copyAllSuccess: boolean;
   validationError?: string;
   warningMessage?: string;
+  copiedPartNumbers: Set<number>;
+  onCopyPart: (partNum: number, items: string[]) => void;
 }
 
 export const InputSection: React.FC<InputSectionProps> = ({
@@ -44,8 +46,9 @@ export const InputSection: React.FC<InputSectionProps> = ({
   copyAllSuccess,
   validationError,
   warningMessage,
+  copiedPartNumbers,
+  onCopyPart,
 }) => {
-  const [copiedPartNumber, setCopiedPartNumber] = useState<number | null>(null);
   const [copyNotification, setCopyNotification] = useState<string | null>(null);
   const [clipboardError, setClipboardError] = useState<string | null>(null);
 
@@ -75,22 +78,16 @@ export const InputSection: React.FC<InputSectionProps> = ({
     const targetPart = fullPartsData.find((p) => p.partNumber === partNum);
     if (!targetPart || targetPart.items.length === 0) return;
 
-    const textToCopy = targetPart.items.join('\n');
-
-    navigator.clipboard
-      .writeText(textToCopy)
-      .then(() => {
-        setCopiedPartNumber(partNum);
-        setCopyNotification(`✓ Part ${partNum} copied — ${targetPart.count} items`);
-        setTimeout(() => {
-          setCopiedPartNumber(null);
-          setCopyNotification(null);
-        }, 1800);
-      })
-      .catch((err) => {
-        console.error('Clipboard copy failed:', err);
-        setClipboardError('Failed to copy to clipboard. Please allow clipboard permissions.');
-      });
+    try {
+      onCopyPart(partNum, targetPart.items);
+      setCopyNotification(`✓ Part ${partNum} copied — ${targetPart.count} items`);
+      setTimeout(() => {
+        setCopyNotification(null);
+      }, 2000);
+    } catch (err) {
+      console.error('Clipboard copy failed:', err);
+      setClipboardError('Failed to copy to clipboard. Please allow clipboard permissions.');
+    }
   };
 
   return (
@@ -211,7 +208,7 @@ export const InputSection: React.FC<InputSectionProps> = ({
 
           <div className="flex flex-wrap gap-2 max-h-44 overflow-y-auto pt-1">
             {distribution.map((item) => {
-              const isCopied = copiedPartNumber === item.partNumber;
+              const isCopied = copiedPartNumbers.has(item.partNumber);
               return (
                 <button
                   key={item.partNumber}

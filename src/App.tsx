@@ -23,6 +23,18 @@ export default function App() {
   const [warningMessage, setWarningMessage] = useState<string | undefined>(undefined);
   const [copyAllSuccess, setCopyAllSuccess] = useState<boolean>(false);
   const [isTestModalOpen, setIsTestModalOpen] = useState<boolean>(false);
+  const [copiedPartNumbers, setCopiedPartNumbers] = useState<Set<number>>(new Set());
+
+  // Handlers for input updates that immediately clear copied states
+  const handleSetNumPartsInput = (value: string) => {
+    setNumPartsInput(value);
+    setCopiedPartNumbers(new Set());
+  };
+
+  const handleSetRawInput = (value: string) => {
+    setRawInput(value);
+    setCopiedPartNumbers(new Set());
+  };
 
   // Switch input mode without modifying raw user input
   const handleSetInputType = (type: InputType) => {
@@ -33,6 +45,7 @@ export default function App() {
   const handleSplit = () => {
     setValidationError(undefined);
     setWarningMessage(undefined);
+    setCopiedPartNumbers(new Set());
 
     const parsedItems = parseInputItems(rawInput);
     const partsNumFloat = Number(numPartsInput);
@@ -81,6 +94,7 @@ export default function App() {
     setNumPartsInput('');
     setValidationError(undefined);
     setWarningMessage(undefined);
+    setCopiedPartNumbers(new Set());
     setSplitResult({
       totalItems: 0,
       requestedParts: 0,
@@ -88,6 +102,13 @@ export default function App() {
       parts: [],
       isSplit: false,
     });
+  };
+
+  // Handle individual Part copying with permanent state during current split session
+  const handleCopyPart = (partNum: number, items: string[]) => {
+    const textToCopy = items.join('\n');
+    navigator.clipboard.writeText(textToCopy);
+    setCopiedPartNumbers((prev) => new Set(prev).add(partNum));
   };
 
   // Copy All raw items in original order
@@ -129,15 +150,17 @@ export default function App() {
           inputType={inputType}
           setInputType={handleSetInputType}
           rawInput={rawInput}
-          setRawInput={setRawInput}
+          setRawInput={handleSetRawInput}
           numPartsInput={numPartsInput}
-          setNumPartsInput={setNumPartsInput}
+          setNumPartsInput={handleSetNumPartsInput}
           onSplit={handleSplit}
           onReset={handleReset}
           onCopyAll={handleCopyAll}
           copyAllSuccess={copyAllSuccess}
           validationError={validationError}
           warningMessage={warningMessage}
+          copiedPartNumbers={copiedPartNumbers}
+          onCopyPart={handleCopyPart}
         />
 
         {/* Results Output Section */}
@@ -147,6 +170,8 @@ export default function App() {
             inputType={inputType}
             onCopyAll={handleCopyAll}
             copyAllSuccess={copyAllSuccess}
+            copiedPartNumbers={copiedPartNumbers}
+            onCopyPart={handleCopyPart}
           />
         )}
       </main>
